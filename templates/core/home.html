@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Welcome | AI Mood Diary{% endblock %}
+
+{% block extra_css %}
+    .hero {
+        padding: 6rem 0;
+        text-align: center;
+        max-width: 800px;
+        margin: 0 auto;
+        animation: fadeIn 0.8s ease-out;
+    }
+
+    .hero h1 {
+        font-size: 4rem;
+        line-height: 1.1;
+        margin-bottom: 1.5rem;
+        background: linear-gradient(to right, #fff 30%, #a5b4fc 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+        font-size: 1.25rem;
+        color: var(--text-muted);
+        margin-bottom: 2.5rem;
+        line-height: 1.6;
+    }
+
+    .features {
+        display: grid;
+        grid-template_columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+        margin-top: 4rem;
+    }
+
+    .feature-card {
+        padding: 2.5rem;
+        text-align: center;
+        transition: transform 0.3s ease;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-8px);
+    }
+
+    .feature-card i {
+        font-size: 3rem;
+        margin-bottom: 1.5rem;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .feature-card h3 {
+        margin-bottom: 1rem;
+        font-size: 1.5rem;
+    }
+
+    .feature-card p {
+        color: var(--text-muted);
+        line-height: 1.5;
+    }
+{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <h1>Your Emotions, <br>Transcribed by AI</h1>
+    <p>AI Mood Diary uses advanced facial recognition and emoji-based input to help you track your emotional journey and generate insightful diary entries automatically.</p>
+    <div class="btn-group">
+        <a href="{% url 'signup' %}" class="btn btn-primary" style="padding: 1rem 2rem; font-size: 1.1rem;">Get Started Free</a>
+        <a href="{% url 'login' %}" class="btn btn-secondary" style="margin-left: 1rem; padding: 1rem 2rem; font-size: 1.1rem;">Login</a>
+    </div>
+</div>
+
+<div class="features container">
+    <div class="glass-card feature-card animate-fade">
+        <i class="fas fa-camera"></i>
+        <h3>Facial Recognition</h3>
+        <p>Our AI analyzes your facial expressions in real-time to detect your current mood with high accuracy.</p>
+    </div>
+    <div class="glass-card feature-card animate-fade">
+        <i class="fas fa-smile"></i>
+        <h3>Emoji Mood Input</h3>
+        <p>Quickly log your mood with a single tap using our curated emoji set for a faster experience.</p>
+    </div>
+    <div class="glass-card feature-card animate-fade">
+        <i class="fas fa-book"></i>
+        <h3>AI Diary Generation</h3>
+        <p>Instantly generate professional and reflective diary entries based on your detected emotional state.</p>
+    </div>
+</div>
+{% endblock %}

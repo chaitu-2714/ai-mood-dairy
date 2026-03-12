@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Entry Detail | AI Mood Diary{% endblock %}
+
+{% block content %}
+<div class="container animate-fade" style="max-width: 800px; margin-top: 5rem;">
+    <div class="glass-card" style="padding: 4rem; text-align: center;">
+        <div style="font-size: 5rem; margin-bottom: 2rem; position: relative; display: inline-block;">
+            {% if entry.expression_image %}
+                <img src="{{ entry.expression_image.url }}" style="width: 150px; height: 150px; object-fit: cover; border-radius: 50%; border: 4px solid var(--primary); margin-bottom: 1rem;">
+                <span style="position: absolute; bottom: 5px; right: 5px; font-size: 2.5rem; background: var(--bg-dark); border-radius: 50%; padding: 5px;">
+                    {% if entry.emotion == 'Happy' %}😊
+                    {% elif entry.emotion == 'Sad' %}😢
+                    {% elif entry.emotion == 'Angry' %}😠
+                    {% elif entry.emotion == 'Surprised' %}😲
+                    {% elif entry.emotion == 'Fear' %}😨
+                    {% else %}😐{% endif %}
+                </span>
+            {% else %}
+                {% if entry.emotion == 'Happy' %}😊
+                {% elif entry.emotion == 'Sad' %}😢
+                {% elif entry.emotion == 'Angry' %}😠
+                {% elif entry.emotion == 'Surprised' %}😲
+                {% elif entry.emotion == 'Fear' %}😨
+                {% else %}😐{% endif %}
+            {% endif %}
+        </div>
+        
+        <h1 style="font-family:'Outfit'; font-size: 3rem; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 2px;">{{ entry.emotion }}</h1>
+        <p style="color: var(--text-muted); margin-bottom: 2.5rem;">{{ entry.created_at|date:"F j, Y, g:i a" }} | Recorded via {{ entry.get_mood_type_display }}</p>
+        
+        <div style="background: rgba(255, 255, 255, 0.05); padding: 3rem; border-radius: 20px; text-align: left; position: relative;">
+            <i class="fas fa-quote-left" style="position: absolute; top: 1rem; left: 1rem; font-size: 1.5rem; opacity: 0.2;"></i>
+            <p style="font-size: 1.25rem; line-height: 1.8; color: #f8fafc; font-style: italic;">"{{ entry.diary_text }}"</p>
+            <i class="fas fa-quote-right" style="position: absolute; bottom: 1rem; right: 1rem; font-size: 1.5rem; opacity: 0.2;"></i>
+        </div>
+
+        {% if entry.suggestion %}
+        <div style="margin-top: 2rem; padding: 2rem; border-radius: 20px; background: rgba(99, 102, 241, 0.1); border: 1px dashed var(--primary); text-align: left;">
+            <h4 style="color: var(--primary-light); margin-bottom: 0.5rem;"><i class="fas fa-lightbulb"></i> AI Suggestion for You:</h4>
+            <p style="color: #cbd5e1;">{{ entry.suggestion }}</p>
+        </div>
+        {% endif %}
+
+        {% if entry.recommended_music %}
+        <div style="margin-top: 1.5rem; padding: 1.5rem; border-radius: 20px; background: rgba(236, 72, 153, 0.1); border: 1px solid rgba(236, 72, 153, 0.2); text-align: left; display: flex; align-items: center; gap: 1.5rem;">
+            <div style="width: 50px; height: 50px; background: var(--secondary); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.5rem;">
+                <i class="fas fa-music"></i>
+            </div>
+            <div>
+                <h4 style="color: var(--secondary); font-size: 0.9rem; margin-bottom: 0.2rem;">Recommended Mood Music:</h4>
+                <p style="color: #f8fafc; font-weight: 600; font-size: 1.2rem;">{{ entry.recommended_music }}</p>
+                <a href="https://www.youtube.com/results?search_query={{ entry.recommended_music|urlencode }}" target="_blank" style="color: var(--secondary); font-size: 0.8rem; text-decoration: none; display: inline-block; margin-top: 0.5rem;">
+                    <i class="fab fa-youtube"></i> Listen on YouTube
+                </a>
+            </div>
+        </div>
+        {% endif %}
+        
+        <div style="margin-top: 3rem; display: flex; gap: 1rem; justify-content: center;">
+            <a href="{% url 'dashboard' %}" class="btn btn-secondary" style="border-radius: 50px; padding: 1rem 2rem;">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+            <button onclick="window.print()" class="btn btn-primary" style="border-radius: 50px; padding: 1rem 2rem;">
+                <i class="fas fa-print"></i> Export Entry
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}

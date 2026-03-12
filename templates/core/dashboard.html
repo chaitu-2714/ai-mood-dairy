@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard | AI Mood Diary{% endblock %}
+
+{% block extra_css %}
+    .dashboard-grid {
+        display: grid;
+        grid-template_columns: 2fr 1fr;
+        gap: 2rem;
+        margin-top: 3rem;
+    }
+
+    .main-section {
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+    }
+
+    .stats-card {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+        padding: 2.5rem;
+        border-radius: 24px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stats-card h2 {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .stats-card p {
+        color: var(--text-muted);
+        font-size: 1.1rem;
+    }
+
+    .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+    }
+
+    .history-card {
+        padding: 1.5rem;
+        overflow-y: auto;
+        max-height: 500px;
+    }
+
+    .entry-item {
+        padding: 1rem;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border);
+        margin-bottom: 1rem;
+        transition: transform 0.2s ease;
+        text-decoration: none;
+        color: inherit;
+        display: block;
+    }
+
+    .entry-item:hover {
+        transform: scale(1.02);
+        background: rgba(255, 255, 255, 0.06);
+    }
+
+    .entry-emotion {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .emotion-tag {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .tag-Happy { background: #dcfce7; color: #166534; }
+    .tag-Sad { background: #dbeafe; color: #1e40af; }
+    .tag-Angry { background: #fee2e2; color: #991b1b; }
+    .tag-Surprised { background: #fef9c3; color: #854d0e; }
+    .tag-Fear { background: #e0e7ff; color: #3730a3; }
+    .tag-Neutral { background: #f3f4f6; color: #374151; }
+
+    .chart-container {
+        padding: 2rem;
+        min-height: 300px;
+    }
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header animate-fade">
+    <div style="display:flex; justify-content: space-between; align-items: flex-end;">
+        <div>
+            <h1 style="font-size: 3rem; font-weight: 700;">Dashboard</h1>
+            <p style="color: var(--text-muted); font-size: 1.1rem;">Welcome back, {{ user.username }}! How are you feeling today?</p>
+        </div>
+        <a href="{% url 'record_mood' %}" class="btn btn-primary" style="padding: 1rem 2rem;">
+            <i class="fas fa-plus"></i> Record New Mood
+        </a>
+    </div>
+</div>
+
+<div class="dashboard-grid container">
+    <div class="main-section">
+        {% if latest_entry %}
+        <div class="stats-card glass-card animate-fade">
+            <div style="display:flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                    <h2 style="font-family:'Outfit'">Current Mood: {{ latest_entry.emotion }}</h2>
+                    <p>"{{ latest_entry.diary_text|truncatewords:20 }}"</p>
+                </div>
+                <div style="display:flex; flex-direction:column; align-items:flex-end; gap:0.5rem;">
+                    {% if latest_entry.expression_image %}
+                    <img src="{{ latest_entry.expression_image.url }}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 12px; border: 2px solid var(--primary-light);">
+                    {% endif %}
+                    <button onclick="globalPlayTone('{{ latest_entry.emotion }}'); globalNarrate('{{ latest_entry.diary_text|escapejs }}')" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; border-radius: 50px; font-size: 0.7rem;">
+                        <i class="fas fa-volume-up"></i> Play
+                    </button>
+                </div>
+            </div>
+            <div style="margin-top: 1.5rem; font-size: 0.9rem; color: var(--text-muted); display:flex; justify-content: space-between; align-items: center;">
+                <span>Logged via {{ latest_entry.get_mood_type_display }} on {{ latest_entry.created_at|date:"F j, Y, g:i a" }}</span>
+                {% if latest_entry.suggestion %}
+                <span style="background: rgba(99, 102, 241, 0.2); color: var(--primary-light); padding: 0.2rem 0.6rem; border-radius: 10px; font-size: 0.75rem;">
+                    <i class="fas fa-lightbulb"></i> {{ latest_entry.suggestion|truncatechars:30 }}
+                </span>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="stats-card glass-card animate-fade">
+            <h2 style="font-family:'Outfit'">No entries yet.</h2>
+            <p>Start recording your emotions and see your daily patterns automatically analyzed by AI.</p>
+        </div>
+        {% endif %}
+
+        <div class="glass-card chart-container animate-fade">
+            <h3 style="margin-bottom: 1.5rem; font-family:'Outfit'">Mood Distribution</h3>
+            <canvas id="moodChart" style="max-height: 250px;"></canvas>
+        </div>
+
+        <div class="glass-card chart-container animate-fade">
+            <h3 style="margin-bottom: 1.5rem; font-family:'Outfit'">Engagement Trend (Last 7 Days)</h3>
+            <canvas id="trendChart" style="max-height: 250px;"></canvas>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="glass-card history-card animate-fade">
+            <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="font-family:'Outfit'">Recent Entries</h3>
+                <div class="dropdown" style="position:relative; display:inline-block;">
+                    <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'block' ? 'none' : 'block'">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                    <div style="display:none; position:absolute; right:0; background:var(--bg-dark); min-width:120px; box-shadow:0 8px 16px rgba(0,0,0,0.5); border:1px solid var(--border); border-radius:10px; z-index:1; padding:0.5rem;">
+                        <a href="{% url 'export_csv' %}" style="color:var(--text-main); text-decoration:none; display:block; padding:0.5rem; font-size:0.8rem;"><i class="fas fa-file-csv"></i> CSV</a>
+                        <a href="{% url 'export_json' %}" target="_blank" style="color:var(--text-main); text-decoration:none; display:block; padding:0.5rem; font-size:0.8rem;"><i class="fas fa-code"></i> JSON</a>
+                    </div>
+                </div>
+            </div>
+            {% if entries %}
+                {% for entry in entries %}
+                <a href="{% url 'entry_detail' entry.pk %}" class="entry-item" style="display:flex; gap:1rem; align-items:center;">
+                    {% if entry.expression_image %}
+                    <img src="{{ entry.expression_image.url }}" style="width: 45px; height: 45px; border-radius: 8px; object-fit: cover;">
+                    {% endif %}
+                    <div style="flex:1">
+                        <div class="entry-emotion">
+                            <span class="emotion-tag tag-{{ entry.emotion }}">{{ entry.emotion }}</span>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">{{ entry.created_at|date:"M j, H:i" }}</span>
+                        </div>
+                        <p style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.4;">{{ entry.diary_text|truncatewords:10 }}</p>
+                    </div>
+                </a>
+                {% endfor %}
+            {% else %}
+                <p style="color: var(--text-muted);">Your entries will appear here.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const moodLabels = {{ labels|safe }};
+    const moodData = {{ data|safe }};
+    const trendLabels = {{ trend_labels|safe }};
+    const trendData = {{ trend_data|safe }};
+
+    // Distribution Chart
+    const ctxMood = document.getElementById('moodChart').getContext('2d');
+    new Chart(ctxMood, {
+        type: 'doughnut',
+        data: {
+            labels: moodLabels,
+            datasets: [{
+                data: moodData,
+                backgroundColor: ['#4ade80', '#60a5fa', '#f87171', '#fbbf24', '#818cf8', '#94a3b8'],
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8' } } },
+            cutout: '70%'
+        }
+    });
+
+    // Trend Chart
+    const ctxTrend = document.getElementById('trendChart').getContext('2d');
+    new Chart(ctxTrend, {
+        type: 'line',
+        data: {
+            labels: trendLabels,
+            datasets: [{
+                label: 'Entries',
+                data: trendData,
+                borderColor: '#6366f1',
+                backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: '#6366f1',
+                borderWidth: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8', stepSize: 1 } },
+                x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+            }
+        }
+    });
+</script>
+{% endblock %}

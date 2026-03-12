@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Login | AI Mood Diary{% endblock %}
+
+{% block content %}
+<div class="container animate-fade" style="max-width: 450px; margin-top: 5rem;">
+    <div class="glass-card" style="padding: 3rem; text-align: center;">
+        <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Welcome Back</h2>
+        <p style="color: var(--text-muted); margin-bottom: 2rem;">Log in to continue your emotional journey</p>
+        
+        <form method="POST" style="text-align: left;">
+            {% csrf_token %}
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Username</label>
+                <input type="text" name="username" style="width: 100%; padding: 0.75rem; border-radius: 8px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: white; outline: none;" required>
+            </div>
+            <div style="margin-bottom: 2rem;">
+                <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Password</label>
+                <input type="password" name="password" style="width: 100%; padding: 0.75rem; border-radius: 8px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: white; outline: none;" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; font-size: 1.1rem;">Login</button>
+        </form>
+        
+        <p style="margin-top: 2rem; color: var(--text-muted);">Don't have an account? <a href="{% url 'signup' %}" style="color: var(--primary-light); text-decoration: none; font-weight: 600;">Sign Up</a></p>
+    </div>
+</div>
+{% endblock %}

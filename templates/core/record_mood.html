@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+
+{% block title %}Record Mood | AI Mood Diary{% endblock %}
+
+{% block extra_css %}
+    .record-container {
+        display: grid;
+        grid-template_columns: 1fr 1fr;
+        gap: 3rem;
+        margin-top: 3rem;
+        align-items: flex-start;
+    }
+
+    .webcam-card, .emoji-card {
+        padding: 2.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+
+    #webcam-view {
+        width: 100%;
+        max-width: 400px;
+        min-height: 300px;
+        background: #000;
+        border-radius: 16px;
+        margin: 1.5rem auto;
+        border: 2px solid var(--border);
+        overflow: hidden;
+    }
+
+    .emoji-grid {
+        display: grid;
+        grid-template_columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .emoji-item {
+        cursor: pointer;
+        padding: 1.5rem;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .emoji-item:hover {
+        transform: scale(1.1);
+        background: rgba(99, 102, 241, 0.2);
+        border-color: var(--primary);
+    }
+
+    .emoji-item span {
+        font-size: 3rem;
+        display: block;
+        margin-bottom: 0.5rem;
+    }
+
+    .emoji-item label {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+
+    #results-overlay {
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(15, 23, 42, 0.9);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        backdrop-filter: blur(10px);
+    }
+
+    .result-card {
+        padding: 4rem;
+        text-align: center;
+        max-width: 600px;
+    }
+
+    .loader {
+        border: 4px solid var(--card-bg);
+        border_top: 4px solid var(--primary);
+        border-radius: 50%;
+        width: 60px; height: 60px;
+        animation: spin 1s linear infinite;
+        margin: 20px auto;
+    }
+
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+{% endblock %}
+
+{% block content %}
+<div class="animate-fade">
+    <h1 style="font-size: 2.5rem; font-family:'Outfit'; text-align: center;">Record Your Mood</h1>
+    <p style="color: var(--text-muted); text-align: center; margin-bottom: 2rem;">Choose a method to log how you feel right now.</p>
+</div>
+
+<div class="record-container container">
+    <div class="glass-card webcam-card animate-fade">
+        <i class="fas fa-camera" style="font-size: 2rem; color: var(--primary-light);"></i>
+        <h3 style="margin: 1rem 0; font-family:'Outfit'; font-size: 1.5rem;">AI Face Detection</h3>
+        <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Let our AI scan your facial expression to detect your current emotion.</p>
+        
+        <div id="webcam-view">
+            <video id="video" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
+        </div>
+        
+        <canvas id="canvas" style="display: none;"></canvas>
+        <button id="capture-btn" class="btn btn-primary" style="padding: 1rem 2.5rem; font-size: 1.1rem; width: 100%; justify-content: center; border-radius: 50px;">
+            <i class="fas fa-shutter-speed"></i> Analyze Expression
+        </button>
+    </div>
+
+    <div class="glass-card emoji-card animate-fade">
+        <i class="fas fa-smile" style="font-size: 2rem; color: var(--secondary);"></i>
+        <h3 style="margin: 1rem 0; font-family:'Outfit'; font-size: 1.5rem;">Manual Selection</h3>
+        <p style="color: var(--text-muted);">Too tired for a camera? Simply pick an emoji that matches your mood.</p>
+        
+        <div class="emoji-grid">
+            <div class="emoji-item" onclick="saveEmoji('Happy')">
+                <span>😊</span>
+                <label>Happy</label>
+            </div>
+            <div class="emoji-item" onclick="saveEmoji('Sad')">
+                <span>😢</span>
+                <label>Sad</label>
+            </div>
+            <div class="emoji-item" onclick="saveEmoji('Angry')">
+                <span>😠</span>
+                <label>Angry</label>
+            </div>
+            <div class="emoji-item" onclick="saveEmoji('Surprised')">
+                <span>😲</span>
+                <label>Surprised</label>
+            </div>
+            <div class="emoji-item" onclick="saveEmoji('Fear')">
+                <span>😨</span>
+                <label>Fear</label>
+            </div>
+            <div class="emoji-item" onclick="saveEmoji('Neutral')">
+                <span>😐</span>
+                <label>Neutral</label>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="results-overlay">
+    <div class="glass-card result-card">
+        <div id="loader-section">
+            <div class="loader"></div>
+            <h2 id="status-text" style="font-family:'Outfit'; font-size: 2rem;">AI is analyzing...</h2>
+            <p style="color: var(--text-muted);">Detecting facial landmarks and emotional nuances.</p>
+        </div>
+        <div id="result-section" style="display: none;">
+            <div id="emotion-display" style="font-size: 6rem; margin-bottom: 1.5rem;">😊</div>
+            <h2 id="result-emotion" style="font-family:'Outfit'; font-size: 3rem; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 2px;">Happy</h2>
+            <p id="result-diary" style="color: var(--text-muted); font-size: 1.25rem; line-height: 1.6; margin-bottom: 1.5rem;"></p>
+            
+            <div id="suggestion-box" style="margin-bottom: 2rem; padding: 1.5rem; border-radius: 15px; background: rgba(99, 102, 241, 0.1); border: 1px dashed var(--primary); text-align: left;">
+                <h4 style="color: var(--primary-light); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fas fa-lightbulb"></i> AI Suggestion:</h4>
+                <p id="result-suggestion" style="color: #cbd5e1; font-size: 1rem;"></p>
+            </div>
+
+            <div id="music-box" style="margin-bottom: 2rem; padding: 1.2rem; border-radius: 15px; background: rgba(236, 72, 153, 0.1); border: 1px solid rgba(236, 72, 153, 0.2); text-align: left; display: flex; align-items: center; gap: 1rem;">
+                <i class="fas fa-music" style="color: var(--secondary); font-size: 1.5rem;"></i>
+                <div>
+                    <h4 style="color: var(--secondary); font-size: 0.85rem; margin-bottom: 0.2rem;">Recommended Music:</h4>
+                    <p id="result-music" style="color: #f8fafc; font-weight: 500; font-size: 1.1rem;"></p>
+                </div>
+            </div>
+
+            <div style="display:flex; gap: 1rem; justify-content: center;">
+                <a href="{% url 'dashboard' %}" class="btn btn-primary" style="padding: 1rem 2rem; font-size: 1.1rem; border-radius: 50px;">Go to Dashboard</a>
+                <button onclick="overlay.style.display='none'" class="btn btn-secondary" style="padding: 1rem 2rem; border-radius: 50px;">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const captureBtn = document.getElementById('capture-btn');
+    const overlay = document.getElementById('results-overlay');
+    const statusText = document.getElementById('status-text');
+    const resultSection = document.getElementById('result-section');
+    const loaderSection = document.getElementById('loader-section');
+    const resultEmotion = document.getElementById('result-emotion');
+    const resultDiary = document.getElementById('result-diary');
+    const emotionDisplay = document.getElementById('emotion-display');
+
+    const emojiMap = {
+        'Happy': '😊',
+        'Sad': '😢',
+        'Angry': '😠',
+        'Surprised': '😲',
+        'Fear': '😨',
+        'Neutral': '😐'
+    };
+
+    const soundMap = {
+        'Happy': 'https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3',
+        'Sad': 'https://assets.mixkit.co/active_storage/sfx/131/131-preview.mp3',
+        'Angry': 'https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3',
+        'Surprised': 'https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3',
+        'Fear': 'https://assets.mixkit.co/active_storage/sfx/2572/2572-preview.mp3',
+        'Neutral': 'https://assets.mixkit.co/active_storage/sfx/2569/2569-preview.mp3'
+    };
+
+    // Camera Access
+    async function startCamera() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            video.srcObject = stream;
+        } catch (err) {
+            console.error("Camera error:", err);
+            alert("Could not access webcam. Please check permissions.");
+        }
+    }
+
+    startCamera();
+
+    captureBtn.addEventListener('click', () => {
+        const context = canvas.getContext('2d');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        const imageData = canvas.toDataURL('image/jpeg');
+        
+        overlay.style.display = 'flex';
+        loaderSection.style.display = 'block';
+        resultSection.style.display = 'none';
+
+        fetch('{% url "process_facial_expression" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ image: imageData })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                showResult(data.emotion, data.diary_text, data.suggestion, data.recommended_music);
+            } else {
+                alert(data.message);
+                overlay.style.display = 'none';
+            }
+        });
+    });
+
+    async function saveEmoji(emotion) {
+        overlay.style.display = 'flex';
+        loaderSection.style.display = 'block';
+        statusText.innerText = "Saving your mood...";
+        resultSection.style.display = 'none';
+
+        fetch('{% url "save_emoji_mood" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ emotion: emotion })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                showResult(data.emotion, data.diary_text, data.suggestion, data.recommended_music);
+            } else {
+                alert(data.message);
+                overlay.style.display = 'none';
+            }
+        });
+    }
+
+
+    const resultSuggestion = document.getElementById('result-suggestion');
+    const resultMusic = document.getElementById('result-music');
+
+    function showResult(emotion, diary, suggestion, music) {
+        loaderSection.style.display = 'none';
+        resultSection.style.display = 'block';
+        resultEmotion.innerText = emotion;
+        resultDiary.innerText = diary;
+        resultSuggestion.innerText = suggestion || "Continue being mindful of your feelings.";
+        resultMusic.innerText = music || "Selecting the perfect vibe...";
+        emotionDisplay.innerText = emojiMap[emotion] || '🤔';
+        
+        // Trigger global sound and speech
+        globalPlayTone(emotion);
+        globalNarrate(`I've detected that you're feeling ${emotion}. I've written a diary entry and selected some music for you.`);
+    }
+</script>
+{% endblock %}

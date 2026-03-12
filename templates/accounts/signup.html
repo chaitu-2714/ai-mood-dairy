@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign Up | AI Mood Diary{% endblock %}
+
+{% block content %}
+<div class="container animate-fade" style="max-width: 450px; margin-top: 5rem; margin-bottom: 5rem;">
+    <div class="glass-card" style="padding: 3rem; text-align: center;">
+        <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Create Account</h2>
+        <p style="color: var(--text-muted); margin-bottom: 2rem;">Start your personal AI-powered mood diary today</p>
+        
+        <form method="POST" style="text-align: left;">
+            {% csrf_token %}
+            {% for field in form %}
+                <div style="margin-bottom: 1.5rem;">
+                    <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">{{ field.label }}</label>
+                    <input type="{{ field.field.widget.input_type }}" name="{{ field.name }}" style="width: 100%; padding: 0.75rem; border-radius: 8px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: white; outline: none;" required>
+                    {% if field.errors %}
+                        <p style="color: #ef4444; font-size: 0.875rem; margin-top: 0.25rem;">{{ field.errors.as_text }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; font-size: 1.1rem;">Sign Up</button>
+        </form>
+        
+        <p style="margin-top: 2rem; color: var(--text-muted);">Already have an account? <a href="{% url 'login' %}" style="color: var(--primary-light); text-decoration: none; font-weight: 600;">Log In</a></p>
+    </div>
+</div>
+{% endblock %}
