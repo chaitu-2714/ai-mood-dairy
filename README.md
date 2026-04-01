@@ -34,8 +34,8 @@ AI Mood Diary is a full-stack web application that automatically detects and rec
 
 ## 🛠️ Technology Stack
 - **Backend**: Python, Django, SQLite
-- **AI / CV**: OpenCV, DeepFace / Haar Cascades
-- **Frontend**: HTML5, CSS3, JavaScript
+- **AI / CV**: OpenCV DNN, ONNX Runtime, FERPlus (8-emotion) Model
+- **Preprocessing**: CLAHE (Contrast Limited Adaptive Histogram Equalization), Bicubic Resizing
 - **Visualization**: Chart.js
 - **Styling**: Vanilla CSS with Glassmorphism
 

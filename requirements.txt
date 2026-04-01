@@ -1,8 +1,7 @@
 django
 djangorestframework
 opencv-python
-deepface
 numpy
-tensorflow
 Pillow
 matplotlib
+requests

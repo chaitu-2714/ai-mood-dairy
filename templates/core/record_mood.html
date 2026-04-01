@@ -172,6 +172,13 @@
                 </div>
             </div>
 
+            <div id="books-box" style="margin-bottom: 2rem; padding: 1.5rem; border-radius: 20px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05); text-align: left;">
+                <h4 style="color: #60a5fa; font-size: 1rem; margin-bottom: 1rem;"><i class="fas fa-book-open"></i> Curated Reading List:</h4>
+                <div id="books-list">
+                    <!-- Dynamic books will be inserted here -->
+                </div>
+            </div>
+
             <div style="display:flex; gap: 1rem; justify-content: center;">
                 <a href="{% url 'dashboard' %}" class="btn btn-primary" style="padding: 1rem 2rem; font-size: 1.1rem; border-radius: 50px;">Go to Dashboard</a>
                 <button onclick="overlay.style.display='none'" class="btn btn-secondary" style="padding: 1rem 2rem; border-radius: 50px;">Close</button>
@@ -248,7 +255,7 @@
         .then(response => response.json())
         .then(data => {
             if (data.status === 'success') {
-                showResult(data.emotion, data.diary_text, data.suggestion, data.recommended_music);
+                showResult(data.emotion, data.diary_text, data.suggestion, data.recommended_music, data.recommended_books);
             } else {
                 alert(data.message);
                 overlay.style.display = 'none';
@@ -273,7 +280,7 @@
         .then(response => response.json())
         .then(data => {
             if (data.status === 'success') {
-                showResult(data.emotion, data.diary_text, data.suggestion, data.recommended_music);
+                showResult(data.emotion, data.diary_text, data.suggestion, data.recommended_music, data.recommended_books);
             } else {
                 alert(data.message);
                 overlay.style.display = 'none';
@@ -284,8 +291,9 @@
 
     const resultSuggestion = document.getElementById('result-suggestion');
     const resultMusic = document.getElementById('result-music');
+    const booksList = document.getElementById('books-list');
 
-    function showResult(emotion, diary, suggestion, music) {
+    function showResult(emotion, diary, suggestion, music, books) {
         loaderSection.style.display = 'none';
         resultSection.style.display = 'block';
         resultEmotion.innerText = emotion;
@@ -294,9 +302,32 @@
         resultMusic.innerText = music || "Selecting the perfect vibe...";
         emotionDisplay.innerText = emojiMap[emotion] || '🤔';
         
+        // Render books
+        booksList.innerHTML = '';
+        if (books && books.length > 0) {
+            books.forEach(book => {
+                const bookHtml = `
+                    <div style="display: flex; gap: 1rem; margin-bottom: 1rem; background: rgba(255,255,255,0.05); padding: 1rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); transition: transform 0.2s ease;">
+                        <img src="${book.thumbnail}" alt="${book.title}" style="width: 50px; height: 75px; object-fit: cover; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                        <div style="flex: 1;">
+                            <h5 style="margin: 0; font-size: 0.95rem; color: #f1f5f9;">${book.title}</h5>
+                            <p style="margin: 2px 0; font-size: 0.8rem; color: #94a3b8;">${book.authors.join(', ')}</p>
+                            <div style="margin-top: 0.5rem; display: flex; gap: 1rem;">
+                                <a href="${book.preview_link}" target="_blank" style="font-size: 0.75rem; color: #60a5fa; text-decoration: none; font-weight: 600;"><i class="fas fa-eye"></i> Online Preview</a>
+                                <a href="${book.purchase_link}" target="_blank" style="font-size: 0.75rem; color: #f472b6; text-decoration: none; font-weight: 600;"><i class="fas fa-shopping-cart"></i> Purchase</a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                booksList.innerHTML += bookHtml;
+            });
+        } else {
+            booksList.innerHTML = '<p style="color: var(--text-muted); font-size: 0.8rem;">Finding the right books for your mood...</p>';
+        }
+
         // Trigger global sound and speech
         globalPlayTone(emotion);
-        globalNarrate(`I've detected that you're feeling ${emotion}. I've written a diary entry and selected some music for you.`);
+        globalNarrate(`I've detected that you're feeling ${emotion}. I've suggested some books and music to match your vibe.`);
     }
 </script>
 {% endblock %}

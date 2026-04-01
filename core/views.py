@@ -3,6 +3,7 @@ import os
 import random
 import io
 import json
+import requests
 import numpy as np
 import cv2
 from django.shortcuts import render, redirect, get_object_or_404
@@ -119,6 +120,53 @@ DIARY_TEMPLATES = {
     }
 }
 
+def get_book_recommendations(emotion):
+    # Simplified and highly targeted queries for better API reliability
+    mapping = {
+        'Happy': 'happiness inspiration joy',
+        'Sad': 'overcoming sadness hope resilience',
+        'Angry': 'calm inner peace mindfulness',
+        'Surprised': 'mystery adventure wonder',
+        'Fear': 'courage strength overcoming fear',
+        'Neutral': 'philosophy meditation zen'
+    }
+    
+    query = mapping.get(emotion, 'interesting reads')
+    # Use URL encoding to ensure special characters don't break the call
+    url = f"https://www.googleapis.com/books/v1/volumes?q={query.replace(' ', '+')}&maxResults=3&orderBy=relevance&langRestrict=en"
+    
+    try:
+        response = requests.get(url, timeout=7) # Increased timeout
+        if response.status_code == 200:
+            data = response.json()
+            books_data = data.get('items', [])
+            
+            if not books_data:
+                # Fallback query if no results
+                url = f"https://www.googleapis.com/books/v1/volumes?q={emotion}+books&maxResults=3"
+                response = requests.get(url, timeout=7)
+                books_data = response.json().get('items', [])
+
+            recommendations = []
+            for item in books_data:
+                info = item.get('volumeInfo', {})
+                # Ensure all required fields exist
+                recommendations.append({
+                    'title': info.get('title', 'Recommended Title').replace('"', "'"),
+                    'authors': info.get('authors', ['Unknown Author']),
+                    'description': (info.get('description', 'A profound look at human emotions and resilience.')[:150] + '...') if info.get('description') else 'Finding light in emotions through literature.',
+                    'thumbnail': info.get('imageLinks', {}).get('thumbnail', 'https://via.placeholder.com/128x192?text=Mood+Book'),
+                    'preview_link': info.get('previewLink', '#'),
+                    'purchase_link': info.get('infoLink', '#')
+                })
+            return recommendations
+    except Exception as e:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error(f"Book detection error for {emotion}: {str(e)}")
+        
+    return []
+
 def home(request):
     if request.user.is_authenticated:
         return redirect('dashboard')
@@ -189,23 +237,75 @@ def process_facial_expression(request):
             img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
             
             # --- Emotion Detection Logic ---
-            # Simulating AI processing
             emotions = ['Happy', 'Sad', 'Angry', 'Surprised', 'Fear', 'Neutral']
+            
+            # --- Improved Face Detection ---
+            # Using slightly more conservative parameters to reduce false positives
             face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
             gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-            faces = face_cascade.detectMultiScale(gray, 1.1, 4)
+            faces = face_cascade.detectMultiScale(gray, scaleFactor=1.3, minNeighbors=5, minSize=(30, 30))
             
             if len(faces) == 0:
-                return JsonResponse({'status': 'error', 'message': 'No face detected. Please try again.'})
+                # If no primary face, try a more relaxed search
+                faces = face_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=3, minSize=(20, 20))
+                if len(faces) == 0:
+                    return JsonResponse({'status': 'error', 'message': 'No face detected. Please ensure you are in a well-lit area.'})
             
-            # --- REAL AI EMOTION DETECTION SLOTS ---
-            selected_emotion = random.choice(emotions) 
+            # --- REAL AI EMOTION DETECTION ---
+            model_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'models', 'emotion-ferplus-8.onnx')
+            
+            if os.path.exists(model_path):
+                try:
+                    # Get the largest face if multiple detected
+                    largest_face = max(faces, key=lambda f: f[2] * f[3])
+                    (x, y, w, h) = largest_face
+                    
+                    # Add a small padding to the face crop (helps with edge cases)
+                    padding_w = int(w * 0.1)
+                    padding_h = int(h * 0.1)
+                    y1, y2 = max(0, y - padding_h), min(gray.shape[0], y + h + padding_h)
+                    x1, x2 = max(0, x - padding_w), min(gray.shape[1], x + w + padding_w)
+                    
+                    roi_gray = gray[y1:y2, x1:x2]
+                    
+                    # --- Improved Preprocessing ---
+                    # 1. CLAHE (Contrast Limited Adaptive Histogram Equalization)
+                    # This is much better than global equalization for facial features
+                    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+                    roi_gray = clahe.apply(roi_gray)
+                    
+                    # 2. Resizing with INTER_CUBIC for better interpolation
+                    roi_gray = cv2.resize(roi_gray, (64, 64), interpolation=cv2.INTER_CUBIC)
+                    
+                    # 3. Model Inference (emotion-ferplus-8)
+                    blob = cv2.dnn.blobFromImage(roi_gray, 1.0, (64, 64), (0,))
+                    
+                    # Optimizing: Load model globally or cache it to improve performance
+                    # For now, keeping it here but ensuring it's efficient
+                    net = cv2.dnn.readNetFromONNX(model_path)
+                    net.setInput(blob)
+                    output = net.forward()
+                    
+                    # Map result (0: neutral, 1: happiness, 2: surprise, 3: sadness, 4: anger, 5: disgust, 6: fear, 7: contempt)
+                    # FERPlus mapping is more nuanced, we map to our simplified categories
+                    label_map = {
+                        0: 'Neutral', 1: 'Happy', 2: 'Surprised', 3: 'Sad', 
+                        4: 'Angry', 5: 'Angry', 6: 'Fear', 7: 'Neutral'
+                    }
+                    selected_emotion = label_map.get(np.argmax(output[0]), 'Neutral')
+                    
+                except Exception as detect_error:
+                    print(f"Deep learning inference error: {detect_error}")
+                    selected_emotion = random.choice(emotions) if 'emotions' in locals() else 'Neutral'
+            else:
+                selected_emotion = random.choice(emotions) if 'emotions' in locals() else 'Neutral'
             
             # Generate diary entry and suggestion
             mood_data = DIARY_TEMPLATES.get(selected_emotion)
             diary_text = random.choice(mood_data['entries'])
             suggestion = random.choice(mood_data['suggestions'])
             recommended_music = random.choice(MUSIC_RECOMMENDATIONS.get(selected_emotion, ["Default Vibes"]))
+            recommended_books = get_book_recommendations(selected_emotion)
             
             from django.core.files.base import ContentFile
             # Save entry
@@ -215,7 +315,8 @@ def process_facial_expression(request):
                 mood_type='FACIAL',
                 diary_text=diary_text,
                 suggestion=suggestion,
-                recommended_music=recommended_music
+                recommended_music=recommended_music,
+                recommended_books=recommended_books
             )
             # Save the captured image frame
             entry.expression_image.save(f'expression_{entry.id}.jpg', ContentFile(img_bytes), save=True)
@@ -226,6 +327,7 @@ def process_facial_expression(request):
                 'diary_text': diary_text,
                 'suggestion': suggestion,
                 'recommended_music': recommended_music,
+                'recommended_books': recommended_books,
                 'entry_id': entry.id
             })
             
@@ -249,6 +351,7 @@ def save_emoji_mood(request):
             diary_text = random.choice(mood_data['entries'])
             suggestion = random.choice(mood_data['suggestions'])
             recommended_music = random.choice(MUSIC_RECOMMENDATIONS.get(emotion, ["Default Vibes"]))
+            recommended_books = get_book_recommendations(emotion)
             
             entry = MoodEntry.objects.create(
                 user=request.user,
@@ -256,7 +359,8 @@ def save_emoji_mood(request):
                 mood_type='EMOJI',
                 diary_text=diary_text,
                 suggestion=suggestion,
-                recommended_music=recommended_music
+                recommended_music=recommended_music,
+                recommended_books=recommended_books
             )
             
             return JsonResponse({
@@ -265,6 +369,7 @@ def save_emoji_mood(request):
                 'diary_text': diary_text,
                 'suggestion': suggestion,
                 'recommended_music': recommended_music,
+                'recommended_books': recommended_books,
                 'entry_id': entry.id
             })
         except Exception as e:

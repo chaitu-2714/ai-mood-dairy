@@ -23,6 +23,7 @@ class MoodEntry(models.Model):
     suggestion = models.TextField(blank=True, null=True)
     expression_image = models.ImageField(upload_to='expressions/', blank=True, null=True)
     recommended_music = models.TextField(blank=True, null=True)
+    recommended_books = models.JSONField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
